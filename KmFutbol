@@ -1,0 +1,551 @@
+<body>
+
+  <header>
+    <h1>⚽️ Predic-Gol Pro ⚽️</h1>
+    <p>Calculadora de predicción de partidos en tiempo real</p>
+  </header>
+
+  <main>
+    <form id="calcForm">
+      <div class="input-group">
+        <label for="localTeam">Equipo Local</label>
+        <input type="text" id="localTeam" value="Real Madrid" aria-label="Nombre del equipo local">
+      </div>
+
+      <div class="input-group">
+        <label for="visitorTeam">Equipo Visitante</label>
+        <input type="text" id="visitorTeam" value="Barcelona" aria-label="Nombre del equipo visitante">
+      </div>
+
+      <div class="input-group">
+        <label for="localGoals">Goles Local</label>
+        <input type="number" id="localGoals" min="0" max="20" value="1" aria-label="Goles del equipo local hasta ahora">
+      </div>
+
+      <div class="input-group">
+        <label for="visitorGoals">Goles Visitante</label>
+        <input type="number" id="visitorGoals" min="0" max="20" value="0" aria-label="Goles del equipo visitante hasta ahora">
+      </div>
+
+      <div class="input-group">
+        <label for="corners">Tiros de esquina</label>
+        <input type="number" id="corners" min="0" max="50" value="5" aria-label="Tiros de esquina hasta ahora">
+      </div>
+
+      <div class="input-group">
+        <label for="yellowCards">Tarjetas amarillas</label>
+        <input type="number" id="yellowCards" min="0" max="15" value="3" aria-label="Tarjetas amarillas hasta ahora">
+      </div>
+      
+      <button type="button" id="copyBtn" class="btn">Copiar resultados</button>
+
+      <div id="error-message" role="alert" aria-live="polite"></div>
+    </form>
+
+    <section id="results-container">
+      <h2>Resultados</h2>
+
+      <div class="output-row">
+        <h3>Marcador final estimado</h3>
+        <p id="finalScore" role="status" aria-live="polite">1 - 0</p>
+      </div>
+
+      <div class="output-row">
+        <h3>Tarjetas amarillas estimadas</h3>
+        <p id="finalYellowCards" role="status" aria-live="polite">3</p>
+      </div>
+
+      <h3>Probabilidades</h3>
+      <table id="probabilitiesTable" class="probabilities-table">
+        <thead>
+          <tr>
+            <th scope="col">Resultado</th>
+            <th scope="col">Probabilidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span id="localWinProbLabel"></span></td>
+            <td><span id="localWinProb" role="status" aria-live="polite">0.0%</span></td>
+          </tr>
+          <tr>
+            <td><span id="visitorWinProbLabel"></span></td>
+            <td><span id="visitorWinProb" role="status" aria-live="polite">0.0%</span></td>
+          </tr>
+          <tr>
+            <td>Empate</td>
+            <td><span id="drawProb" role="status" aria-live="polite">0.0%</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="probability-chart-container">
+        <h4 id="chart-title">Probabilidad de más goles</h4>
+        <svg id="goal-prob-chart" class="chart" viewBox="0 0 300 150" aria-labelledby="chart-title" role="img"></svg>
+      </div>
+      
+      <div class="probability-chart-container">
+        <h4 id="yellow-chart-title">Probabilidad de más amarillas</h4>
+        <svg id="yellow-prob-chart" class="chart" viewBox="0 0 300 75" aria-labelledby="yellow-chart-title" role="img"></svg>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2023 Predic-Gol Pro | Desarrollado con 💙</p>
+  </footer>
+
+  <style>
+    :root {
+      --primary: #00529b;
+      --primary-hover: #003a6b;
+      --bg: #fafafa;
+      --text: #333;
+      --border: #ccc;
+      --accent-chart-1: #007bff;
+      --accent-chart-2: #28a745;
+      --accent-chart-3: #ffc107;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --text: #e0e0e0;
+        --border: #555;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    header, footer {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      color: var(--primary);
+    }
+    
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      gap: 2rem;
+    }
+
+    #calcForm {
+      background-color: var(--bg);
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border);
+    }
+    
+    #results-container {
+      background-color: var(--bg);
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border);
+    }
+
+    .input-group {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .input-group label {
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .input-group input {
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background-color: transparent;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    
+    .btn {
+      display: inline-block;
+      padding: 0.75rem 1.5rem;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.3s ease;
+    }
+    
+    .btn:hover {
+      background-color: var(--primary-hover);
+    }
+    
+    #error-message {
+      color: #d32f2f;
+      margin-top: 1rem;
+      font-weight: bold;
+    }
+
+    .output-row {
+      margin-bottom: 1rem;
+    }
+
+    .output-row h3 {
+      margin: 0 0 0.5rem;
+      color: var(--primary);
+    }
+
+    .output-row p {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 0;
+    }
+    
+    .probabilities-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1rem;
+    }
+    
+    .probabilities-table th, .probabilities-table td {
+      text-align: left;
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .probabilities-table th {
+      background-color: #f0f0f0;
+    }
+    
+    @media (prefers-color-scheme: dark) {
+      .probabilities-table th {
+        background-color: #333;
+      }
+    }
+
+    .probability-chart-container {
+      margin-top: 2rem;
+      padding: 1rem;
+      background-color: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .chart {
+      width: 100%;
+      height: auto;
+    }
+
+    .chart .bar {
+      transition: fill 0.3s ease;
+    }
+    
+    .chart text {
+      font-size: 12px;
+      fill: var(--text);
+    }
+
+    @media (min-width: 768px) {
+      main {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    
+    @media (min-width: 1440px) {
+      main {
+        grid-template-columns: 1fr 2fr;
+      }
+    }
+
+  </style>
+
+  <script type="module">
+    // Módulo principal
+    (function () {
+      'use strict';
+
+      // Constantes para el modelo matemático
+      // Estos valores son ajustables para calibrar el modelo de predicción.
+      const K_GOL = 0.75;          // Peso de cada gol previo. Goles anteriores aumentan la probabilidad de más goles.
+      const K_ESQUINA = 0.12;      // Peso de cada tiro de esquina. Mayor presión y tiros de esquina se asocian a más goles.
+      const K_AMARILLA = -0.30;    // Penalización por amarilla previa. Una amarilla puede indicar un equipo más agresivo, pero también puede llevar a un juego más cauto para evitar expulsiones. Se usa un valor negativo para penalizar el 'riesgo' de más goles.
+      const LAMBDA_BASE = 1.8;     // Tasa base (lambda) para la distribución de Poisson de los goles restantes. Representa un promedio de goles esperados en la segunda parte del partido sin otros factores.
+      const MU_BASE = 2.2;         // Tasa base (mu) para la distribución de Poisson de las tarjetas amarillas restantes. Representa el promedio de amarillas esperadas.
+
+      // Variables de la UI
+      const form = document.getElementById('calcForm');
+      const localTeamInput = document.getElementById('localTeam');
+      const visitorTeamInput = document.getElementById('visitorTeam');
+      const localGoalsInput = document.getElementById('localGoals');
+      const visitorGoalsInput = document.getElementById('visitorGoals');
+      const cornersInput = document.getElementById('corners');
+      const yellowCardsInput = document.getElementById('yellowCards');
+      const finalScoreEl = document.getElementById('finalScore');
+      const finalYellowCardsEl = document.getElementById('finalYellowCards');
+      const localWinProbEl = document.getElementById('localWinProb');
+      const visitorWinProbEl = document.getElementById('visitorWinProb');
+      const drawProbEl = document.getElementById('drawProb');
+      const localWinProbLabel = document.getElementById('localWinProbLabel');
+      const visitorWinProbLabel = document.getElementById('visitorWinProbLabel');
+      const errorEl = document.getElementById('error-message');
+      const copyBtn = document.getElementById('copyBtn');
+      const goalChartEl = document.getElementById('goal-prob-chart');
+      const yellowChartEl = document.getElementById('yellow-prob-chart');
+
+      // Debounce para evitar cálculos excesivos en cada pulsación del teclado
+      let timeoutId = null;
+
+      /**
+       * Calcula la función de masa de probabilidad (PMF) de Poisson.
+       * P(k; λ) = (λ^k * e^-λ) / k!
+       * @param {number} k - Número de eventos.
+       * @param {number} lambda - Tasa media de ocurrencia.
+       * @returns {number} La probabilidad.
+       */
+      function poissonPMF(k, lambda) {
+          if (lambda <= 0 || k < 0) return 0;
+          return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+      }
+
+      /**
+       * Calcula la función de distribución acumulada (CDF) de Poisson.
+       * Representa la probabilidad de que ocurran k o menos eventos.
+       * @param {number} k - Número de eventos.
+       * @param {number} lambda - Tasa media de ocurrencia.
+       * @returns {number} La probabilidad acumulada.
+       */
+      function poissonCDF(k, lambda) {
+          if (lambda <= 0) return 0;
+          let sum = 0;
+          for (let i = 0; i <= k; i++) {
+              sum += poissonPMF(i, lambda);
+          }
+          return parseFloat(sum.toFixed(4));
+      }
+
+      /**
+       * Calcula el factorial de un número.
+       * @param {number} n - El número.
+       * @returns {number} El factorial de n.
+       */
+      function factorial(n) {
+          if (n < 0) return 0;
+          if (n === 0) return 1;
+          let result = 1;
+          for (let i = 1; i <= n; i++) {
+              result *= i;
+          }
+          return result;
+      }
+      
+      /**
+       * Valida los rangos de los inputs numéricos.
+       * @returns {boolean} True si los inputs son válidos, de lo contrario False.
+       */
+      function validateInputs() {
+          const inputs = [localGoalsInput, visitorGoalsInput, cornersInput, yellowCardsInput];
+          let isValid = true;
+          errorEl.textContent = '';
+          
+          inputs.forEach(input => {
+              const value = parseInt(input.value, 10);
+              const min = parseInt(input.min, 10);
+              const max = parseInt(input.max, 10);
+              
+              if (isNaN(value) || value < min || value > max) {
+                  errorEl.textContent = 'Por favor, introduce valores válidos en todos los campos.';
+                  isValid = false;
+              }
+          });
+          
+          return isValid;
+      }
+
+      /**
+       * Dibuja un gráfico de barras SVG.
+       * @param {HTMLElement} svgElement - El elemento SVG para dibujar.
+       * @param {Array<Object>} data - Los datos para el gráfico: [{label, value, color}].
+       */
+      function drawChart(svgElement, data) {
+          svgElement.innerHTML = '';
+          const viewBox = svgElement.viewBox.baseVal;
+          const width = viewBox.width;
+          const height = viewBox.height;
+          const padding = 10;
+          const barHeight = (height - padding * (data.length - 1)) / data.length;
+          
+          data.forEach((item, index) => {
+              const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+              const barWidth = (item.value / 100) * (width - 100); // 100px para la etiqueta
+              const y = index * (barHeight + padding);
+              
+              rect.setAttribute('x', 0);
+              rect.setAttribute('y', y);
+              rect.setAttribute('width', barWidth);
+              rect.setAttribute('height', barHeight);
+              rect.setAttribute('fill', item.color);
+              rect.setAttribute('class', 'bar');
+              
+              const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+              text.setAttribute('x', barWidth + 5);
+              text.setAttribute('y', y + barHeight / 2 + 5);
+              text.textContent = `${item.label}: ${item.value.toFixed(1)}%`;
+              
+              svgElement.appendChild(rect);
+              svgElement.appendChild(text);
+          });
+      }
+
+      /**
+       * Función principal para calcular y mostrar los resultados.
+       */
+      function calculate() {
+          if (!validateInputs()) {
+              return;
+          }
+
+          const golesLocal = parseInt(localGoalsInput.value, 10);
+          const golesVisitante = parseInt(visitorGoalsInput.value, 10);
+          const esquinas = parseInt(cornersInput.value, 10);
+          const amarillas = parseInt(yellowCardsInput.value, 10);
+          const localTeam = localTeamInput.value.trim() || 'Equipo Local';
+          const visitorTeam = visitorTeamInput.value.trim() || 'Equipo Visitante';
+
+          // Fórmulas para las tasas de Poisson (lambda)
+          // Se asume que el equipo local tiene una ventaja base
+          const lambdaLocal = LAMBDA_BASE + K_GOL * golesLocal + K_ESQUINA * esquinas + K_AMARILLA * amarillas;
+          const lambdaVisitante = LAMBDA_BASE + K_GOL * golesVisitante + K_ESQUINA * esquinas;
+          
+          const muAmarillas = MU_BASE + Math.abs(K_AMARILLA) * amarillas;
+
+          // Estimación del marcador final
+          const golesRestantesLocal = Math.round(lambdaLocal);
+          const golesRestantesVisitante = Math.round(lambdaVisitante);
+          const golesFinalLocal = golesLocal + golesRestantesLocal;
+          const golesFinalVisitante = golesVisitante + golesRestantesVisitante;
+          const amarillasFinal = amarillas + Math.round(muAmarillas);
+
+          // Cálculo de probabilidades de victoria/empate
+          let probLocalWin = 0;
+          let probVisitorWin = 0;
+          let probDraw = 0;
+          
+          // Se simulan todos los resultados posibles hasta un límite para calcular la probabilidad total
+          // Se usa un límite razonable (e.g., hasta 10 goles adicionales)
+          for (let i = 0; i < 10; i++) { // Goles adicionales local
+              for (let j = 0; j < 10; j++) { // Goles adicionales visitante
+                  const probGoalsLocal = poissonPMF(i, lambdaLocal);
+                  const probGoalsVisitor = poissonPMF(j, lambdaVisitante);
+                  const totalProb = probGoalsLocal * probGoalsVisitor;
+                  
+                  if (golesLocal + i > golesVisitante + j) {
+                      probLocalWin += totalProb;
+                  } else if (golesLocal + i < golesVisitante + j) {
+                      probVisitorWin += totalProb;
+                  } else {
+                      probDraw += totalProb;
+                  }
+              }
+          }
+          
+          // Normalizar las probabilidades para que sumen 100%
+          const totalProb = probLocalWin + probVisitorWin + probDraw;
+          if (totalProb > 0) {
+              probLocalWin = (probLocalWin / totalProb) * 100;
+              probVisitorWin = (probVisitorWin / totalProb) * 100;
+              probDraw = (probDraw / totalProb) * 100;
+          }
+          
+          // Cálculo de otras probabilidades
+          const prob1MoreLocal = (1 - poissonCDF(0, lambdaLocal)) * 100;
+          const prob2MoreLocal = (1 - poissonCDF(1, lambdaLocal)) * 100;
+          const prob1MoreVisitor = (1 - poissonCDF(0, lambdaVisitante)) * 100;
+          const prob2MoreVisitor = (1 - poissonCDF(1, lambdaVisitante)) * 100;
+          const prob1MoreYellow = (1 - poissonCDF(0, muAmarillas)) * 100;
+          const prob2MoreYellow = (1 - poissonCDF(1, muAmarillas)) * 100;
+
+          // Actualizar la UI
+          localWinProbLabel.textContent = `Victoria ${localTeam}`;
+          visitorWinProbLabel.textContent = `Victoria ${visitorTeam}`;
+          
+          finalScoreEl.textContent = `${golesFinalLocal} - ${golesFinalVisitante}`;
+          finalYellowCardsEl.textContent = amarillasFinal;
+          localWinProbEl.textContent = `${probLocalWin.toFixed(1)}%`;
+          visitorWinProbEl.textContent = `${probVisitorWin.toFixed(1)}%`;
+          drawProbEl.textContent = `${probDraw.toFixed(1)}%`;
+          
+          // Actualizar gráficos
+          const goalChartData = [
+              { label: `+1 Gol ${localTeam}`, value: prob1MoreLocal, color: 'var(--accent-chart-1)' },
+              { label: `+2 Goles ${localTeam}`, value: prob2MoreLocal, color: 'var(--accent-chart-1)' },
+              { label: `+1 Gol ${visitorTeam}`, value: prob1MoreVisitor, color: 'var(--accent-chart-2)' },
+              { label: `+2 Goles ${visitorTeam}`, value: prob2MoreVisitor, color: 'var(--accent-chart-2)' }
+          ];
+          drawChart(goalChartEl, goalChartData);
+
+          const yellowChartData = [
+              { label: '+1 Amarilla', value: prob1MoreYellow, color: 'var(--accent-chart-3)' },
+              { label: '+2 Amarillas', value: prob2MoreYellow, color: 'var(--accent-chart-3)' }
+          ];
+          drawChart(yellowChartEl, yellowChartData);
+      }
+
+      /**
+       * Copia los resultados al portapapeles.
+       */
+      async function copyResults() {
+          const localTeam = localTeamInput.value.trim() || 'Equipo Local';
+          const visitorTeam = visitorTeamInput.value.trim() || 'Equipo Visitante';
+          const resultsText = `
+Resultados de Predic-Gol Pro:
+Marcador Final Estimado: ${finalScoreEl.textContent}
+Tarjetas Amarillas Estimadas: ${finalYellowCardsEl.textContent}
+Probabilidad de Victoria de ${localTeam}: ${localWinProbEl.textContent}
+Probabilidad de Victoria de ${visitorTeam}: ${visitorWinProbEl.textContent}
+Probabilidad de Empate: ${drawProbEl.textContent}
+Probabilidad de al menos 1 gol más del ${localTeam}: ${(1 - poissonCDF(0, LAMBDA_BASE + K_GOL * parseInt(localGoalsInput.value) + K_ESQUINA * parseInt(cornersInput.value) + K_AMARILLA * parseInt(yellowCardsInput.value))) * 100 .toFixed(1)}%
+Probabilidad de al menos 2 goles más del ${localTeam}: ${(1 - poissonCDF(1, LAMBDA_BASE + K_GOL * parseInt(localGoalsInput.value) + K_ESQUINA * parseInt(cornersInput.value) + K_AMARILLA * parseInt(yellowCardsInput.value))) * 100 .toFixed(1)}%
+Probabilidad de al menos 1 gol más del ${visitorTeam}: ${(1 - poissonCDF(0, LAMBDA_BASE + K_GOL * parseInt(visitorGoalsInput.value) + K_ESQUINA * parseInt(cornersInput.value))) * 100 .toFixed(1)}%
+Probabilidad de al menos 2 goles más del ${visitorTeam}: ${(1 - poissonCDF(1, LAMBDA_BASE + K_GOL * parseInt(visitorGoalsInput.value) + K_ESQUINA * parseInt(cornersInput.value))) * 100 .toFixed(1)}%
+Probabilidad de al menos 1 amarilla más: ${(1 - poissonCDF(0, MU_BASE + Math.abs(K_AMARILLA) * parseInt(yellowCardsInput.value))) * 100 .toFixed(1)}%
+Probabilidad de al menos 2 amarillas más: ${(1 - poissonCDF(1, MU_BASE + Math.abs(K_AMARILLA) * parseInt(yellowCardsInput.value))) * 100 .toFixed(1)}%
+          `.trim();
+          
+          try {
+              await navigator.clipboard.writeText(resultsText);
+              alert('Resultados copiados al portapapeles!');
+          } catch (err) {
+              console.error('Error al copiar: ', err);
+              alert('Error al copiar los resultados. Por favor, inténtalo de nuevo.');
+          }
+      }
+
+      // Manejo de eventos
+      form.addEventListener('input', () => {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(calculate, 300);
+      });
+      
+      copyBtn.addEventListener('click', copyResults);
+
+      // Iniciar el cálculo al cargar la página con valores por defecto
+      document.addEventListener('DOMContentLoaded', calculate);
+
+    })();
+  </script>
+
+  </body>
